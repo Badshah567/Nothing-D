@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090611">
+<title>JARVIS — Unified Personal AI Assistant</title>
+<style>
+:root{--bg:#090611;--panel:#1b1228;--purple:#b65cff;--muted:#b9abc8;--line:#43275c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#301448,#090611 55%);color:#fff;font-family:Arial,sans-serif}
+.wrap{max-width:720px;margin:auto;padding:18px 14px 35px}.head{text-align:center;padding:14px}
+.logo{font-size:52px;font-weight:bold;color:var(--purple);text-shadow:0 0 25px #b65cff}h1{letter-spacing:6px;margin:4px}
+.muted{color:var(--muted);font-size:12px}.status{display:inline-block;margin:13px 4px;padding:8px 13px;border:1px solid #75449a;border-radius:30px;color:#e7caff;font-size:12px}
+.orb{margin:14px auto 22px;width:145px;height:145px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#61278a,#160d22 70%);border:2px solid #c47aff;box-shadow:0 0 35px #9d42db,inset 0 0 25px #b65cff;font-size:62px;color:#f4dfff}
+.card{background:linear-gradient(145deg,#211530,#120d1b);border:1px solid var(--line);border-radius:17px;padding:16px;margin:13px 0}
+h2{font-size:16px;color:#e4c5ff;margin:0 0 12px}.note{font-size:12px;color:var(--muted);line-height:1.55}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}.row small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+button,select,input,textarea{font:inherit}button,select,input[type=text],textarea{background:#32194a;color:white;border:1px solid #75449a;border-radius:10px;padding:11px}
+button{font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.primary{background:linear-gradient(100deg,#762cb4,#b65cff);border:0}
+input[type=range]{width:43%;accent-color:#b65cff}input[type=checkbox]{accent-color:#b65cff;width:18px;height:18px}
+select{max-width:58%}.chatlog{min-height:120px;max-height:380px;overflow:auto;white-space:pre-wrap;line-height:1.5;padding:12px;background:#0d0814;border:1px solid #39224e;border-radius:12px}
+.chat-input{display:flex;gap:8px;margin-top:10px}.chat-input input{flex:1;min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+.full{width:100%;margin-top:9px}.tag{font-size:11px;color:#d8b5f4;border:1px solid #69428a;padding:4px 8px;border-radius:20px}
+.foot{text-align:center;color:#786c85;font-size:11px;margin:22px}
+@media(max-width:430px){.chat-input{flex-wrap:wrap}.chat-input input{flex-basis:100%}.chat-input button{flex:1}.orb{width:130px;height:130px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="head"><div class="logo">A</div><h1>JARVIS</h1><div class="muted">PERSONAL AI ASSISTANT</div><div class="status" id="status">● READY</div><div><span class="tag" id="modeTag">AUTO MODE</span></div></header>
+<div class="orb" id="orb">◉</div>
+
+<section class="card">
+<h2>AI Conversation</h2>
+<div class="chatlog" id="conversation" aria-live="polite">JARVIS: Assalam-o-alaikum! Main ready hoon. Aap type karein ya microphone se baat karein.</div>
+<div class="chat-input"><input id="message" type="text" placeholder="Ask JARVIS anything..." autocomplete="off"><button class="primary" id="send">SEND</button><button id="talk" title="Speak">🎙</button></div>
+<div class="actions"><button id="stop">■ Stop voice</button><button id="clear">Clear chat</button><button id="saveNote">Save as note</button></div>
+<p class="note">Auto mode online AI connection available hone par use karega. Warna offline built-in assistant jawab dega.</p>
+</section>
+
+<section class="card">
+<h2>AI Mode</h2>
+<div class="row"><label>Choose mode</label><select id="aiMode"><option value="auto">Auto — Online + Offline</option><option value="online">Online AI only</option><option value="offline">Offline assistant only</option></select></div>
+<div class="row"><span>Connection status<small id="connectionText">Checking connection…</small></span><button id="testConnection">Test</button></div>
+<p class="note">Online AI Brain is ready to connect, but it will answer only after you deploy the included Cloudflare Worker and add your API key as a Worker secret. Never put the API key in this HTML file.</p>
+</section>
+
+<section class="card">
+<h2>Online AI Connection</h2>
+<label for="backend">Secure backend URL</label>
+<input id="backend" type="text" placeholder="https://your-worker.example.workers.dev/chat" style="width:100%;margin-top:8px">
+<button class="primary full" id="saveBackend">Save connection</button>
+<p class="note">Paste your deployed JARVIS Cloudflare Worker URL here (the base Worker URL is enough). The Worker source is included separately. Save the URL, then press Test. Do not paste an API key here.</p>
+</section>
+
+<section class="card">
+<h2>Voice & Language</h2>
+<div class="row"><span>Speak replies aloud</span><input id="voiceOn" type="checkbox" checked></div>
+<div class="row"><label>Available voice</label><select id="voices"><option>Loading voices…</option></select></div>
+<div class="row"><label>Speaking speed</label><input id="rate" type="range" min=".75" max="1.25" step=".05" value=".9"></div>
+<div class="row"><label>Voice pitch</label><input id="pitch" type="range" min=".8" max="1.3" step=".05" value="1"></div>
+<div class="row"><label>Recognition language</label><select id="lang"><option value="en-US">English</option><option value="ur-PK">Urdu / Roman Urdu</option></select></div>
+<div class="actions"><button id="previewVoice">▶ Test voice</button><button id="testMic">🎙 Test microphone</button></div>
+<p class="note" id="micHelp">Microphone works best when this page is opened in Chrome over HTTPS (for example, GitHub Pages). Allow microphone permission when asked.</p>
+</section>
+
+<section class="card">
+<h2>Offline Notes & Memory</h2>
+<textarea id="noteText" rows="3" placeholder="Write a note for JARVIS..." style="width:100%;resize:vertical"></textarea>
+<button class="primary full" id="addNote">Save note on this device</button>
+<div id="notes" class="note" style="margin-top:10px">No saved notes yet.</div>
+<p class="note">Notes are stored in this browser on this device. Clearing browser data may erase them. This is local note storage, not full AI long-term memory. Voice quality depends on voices installed on your Android device; choose a better voice in Android Text-to-speech settings if available.</p>
+</section>
+
+<section class="card"><h2>Owner Voice & Privacy</h2>
+<div class="row"><span>Owner-only voice lock<small>Preference only; biometric verification is not connected</small></span><input id="owner" type="checkbox" checked></div>
+<div class="row"><span>Background listening<small>Screen-off wake-word listening is not supported by this HTML prototype</small></span><input id="background" type="checkbox"></div>
+<p class="note">Hey JARVIS wake-word detection, actual voice enrollment, owner voice verification and reliable background listening need a native Android app with dedicated models and permissions. This page does not secretly listen in the background.</p></section>
+<section class="card"><h2>Personality</h2><div class="row"><label>Assistant mode</label><select id="personality"><option>Chill</option><option>Funny</option><option>Intelligent</option><option>Professional</option><option>Silent</option><option>Study</option><option>Gaming</option><option>Sleep</option></select></div><p class="note">Personality selection is a preference for this browser prototype. It does not yet change the online AI model's personality. Hey JARVIS wake-word detection, actual owner voice verification, reliable background listening and Android phone controls require a native Android app.</p></section>
+
+<section class="card">
+<h2>Privacy & Current Limits</h2>
+<p class="note">Microphone starts only when you press its button. This browser prototype does not do hidden/background listening, Hey JARVIS wake-word activation, owner voice authentication or Android system control. Online messages are sent to your configured backend only when Online AI is used. Offline replies run locally in this page.</p>
+</section>
+<div class="foot">JARVIS · UNIFIED PART A + AI BRAIN CONNECTION · BLACK + NEON PURPLE</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let recog=null,voiceList=[],history=[],busy=false;
+const savedBackend=localStorage.getItem('jarvis_backend_url')||'';
+$('backend').value=savedBackend;
+function setStatus(t){$('status').textContent='● '+t}
+function addLine(who,text){const box=$('conversation');if(box.textContent.startsWith('JARVIS: Assalam'))box.textContent='';box.textContent+=(box.textContent?'\n\n':'')+who+': '+text;box.scrollTop=box.scrollHeight}
+function loadVoices(){
+ if(!window.speechSynthesis)return;
+ voiceList=speechSynthesis.getVoices();
+ const select=$('voices'),previous=select.value;
+ select.innerHTML='';
+ voiceList.forEach((v,i)=>{let o=document.createElement('option');o.value=i;o.textContent=v.name+' ('+v.lang+')';select.appendChild(o)});
+ if(!voiceList.length){select.innerHTML='<option value="">No browser voices available</option>';return}
+ if(previous!==''&&voiceList[Number(previous)])select.value=previous;
+ else {
+   const preferred=voiceList.findIndex(v=>/natural|google.*(english|urdu)|zira|samantha|aria|jenny|female/i.test(v.name));
+   const english=voiceList.findIndex(v=>/^en[-_]/i.test(v.lang));
+   select.value=String(preferred>=0?preferred:(english>=0?english:0));
+ }
+}
+if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(t){
+ if(!$('voiceOn').checked||$('personality').value==='Silent'||!window.speechSynthesis)return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t);
+ u.rate=+$('rate').value;u.pitch=+$('pitch').value;
+ const v=voiceList[Number($('voices').value)];
+ if(v){u.voice=v;u.lang=v.lang;}else{u.lang=$('lang').value;}
+ speechSynthesis.speak(u);
+}
+function offlineReply(s){
+ const x=s.toLowerCase().trim();
+ if(/^(hi|hello|hey|salam|assalam|aoa)\b/.test(x)||x.includes('assalam-o-alaikum'))return'Wa alaikum assalam! Bataiye, aaj kya kaam karna hai?';
+ if(/\b(time|waqt|kitne baj)\b/.test(x))return'Abhi '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' hain.';
+ if(/\b(date|today|tareekh|aaj ki date)\b/.test(x))return'Aaj '+new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' hai.';
+ if(/\b(joke|mazak|funny)\b/.test(x))return'Teacher: Homework kahan hai? Student: Sir, cloud mein save tha… internet hi nahi chal raha tha!';
+ if(/\b(poetry|shayari|sher|sad poetry)\b/.test(x))return'Kuch khamoshiyan bhi kahani suna deti hain, kuch dooriyan bhi yaad dila deti hain. Har jawab lafzon mein ho, zaroori to nahi.';
+ if(/\b(calculate|plus|add|sum|jama)\b/.test(x)){let m=x.match(/(-?\d+(?:\.\d+)?)\s*(?:\+|plus|add)\s*(-?\d+(?:\.\d+)?)/);if(m)return'Jawab: '+(Number(m[1])+Number(m[2]));}
+ if(/\b(minus|subtract|subtracting|take away)\b/.test(x)){let m=x.match(/(-?\d+(?:\.\d+)?)\s*(?:-|minus|take away)\s*(-?\d+(?:\.\d+)?)/);if(m)return'Jawab: '+(Number(m[1])-Number(m[2]));}
+ if(/\b(multiply|times|into)\b/.test(x)){let m=x.match(/(-?\d+(?:\.\d+)?)\s*(?:\*|x|times|into)\s*(-?\d+(?:\.\d+)?)/);if(m)return'Jawab: '+(Number(m[1])*Number(m[2]));}
+ if(/\b(divide|divided by)\b/.test(x)){let m=x.match(/(-?\d+(?:\.\d+)?)\s*(?:\/|divided by)\s*(-?\d+(?:\.\d+)?)/);if(m&&Number(m[2])!==0)return'Jawab: '+(Number(m[1])/Number(m[2]));}
+ if(x.includes('what can you do')||x.includes('kya kar sakte'))return'Main offline mode mein time, date, simple calculations, basic greetings, jokes, poetry aur saved notes mein help kar sakta hoon. Advanced answers ke liye Online AI connect karein.';
+ if(x.includes('my notes')||x.includes('mere notes'))return getNotesText();
+ return'Offline mode mein is sawal ka detailed AI jawab available nahi. Internet connect karke Auto ya Online mode use karein.';
+}
+function getNotesText(){let a=JSON.parse(localStorage.getItem('jarvis_notes')||'[]');return a.length?'Aapke saved notes:\n'+a.map((n,i)=>(i+1)+'. '+n).join('\n'):'Abhi koi note save nahi hai.'}
+async function onlineReply(message){
+ const url=$('backend').value.trim();if(!url)throw new Error('Backend URL set nahi hai.');
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.slice(-10),language:$('lang').value,mode:'JARVIS'})});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error(data.error||('Backend response error: '+res.status));
+ if(!data.reply)throw new Error(data.error||'Backend se reply nahi mila.');return String(data.reply);
+}
+async function ask(raw){
+ const message=raw.trim();if(!message||busy)return;busy=true;$('send').disabled=true;addLine('YOU',message);$('message').value='';
+ const mode=$('aiMode').value;let answer='',used='OFFLINE';
+ setStatus('THINKING');
+ try{
+   if(mode==='offline'){answer=offlineReply(message);}
+   else if(mode==='online'){answer=await onlineReply(message);used='ONLINE AI';}
+   else if(navigator.onLine&&$('backend').value.trim()){try{answer=await onlineReply(message);used='ONLINE AI';}catch(e){answer=offlineReply(message);used='OFFLINE FALLBACK';}}
+   else{answer=offlineReply(message);used='OFFLINE';}
+ }catch(e){answer=mode==='online'?'Online AI connect nahi hua: '+e.message+'\nBackend URL aur Worker setup check karein.':offlineReply(message);used='OFFLINE FALLBACK';}
+ history.push({role:'user',content:message},{role:'assistant',content:answer});history=history.slice(-20);
+ addLine('JARVIS · '+used,answer);$('modeTag').textContent=used+' · '+mode.toUpperCase();speak(answer);setStatus('READY');busy=false;$('send').disabled=false;
+}
+$('send').onclick=()=>ask($('message').value);
+$('message').addEventListener('keydown',e=>{if(e.key==='Enter')ask($('message').value)});
+async function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!window.isSecureContext){setStatus('OPEN THIS PAGE ON HTTPS');$('micHelp').textContent='Microphone access is blocked on insecure pages. Open the GitHub Pages https:// link in Chrome.';return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('MICROPHONE API NOT AVAILABLE');$('micHelp').textContent='Use an updated Chrome browser and open this page over HTTPS.';return;}
+ if(!SR){setStatus('SPEECH RECOGNITION NOT SUPPORTED');$('micHelp').textContent='This browser does not provide speech recognition. Try Google Chrome on Android.';return;}
+ try{
+   setStatus('REQUESTING MICROPHONE');
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream.getTracks().forEach(track=>track.stop());
+   if(recog){try{recog.stop()}catch(e){}}
+   recog=new SR();recog.lang=$('lang').value;recog.interimResults=false;recog.maxAlternatives=1;
+   recog.onstart=()=>{setStatus('LISTENING');$('micHelp').textContent='JARVIS is listening. Speak clearly, then pause.';};
+   recog.onerror=e=>{
+     const tips={notallowed:'Microphone permission denied. Chrome site settings mein Microphone Allow karein.','audio-capture':'Microphone nahi mila. Android microphone permission aur device mic check karein.',network:'Speech recognition ko internet/network chahiye ho sakta hai.','no-speech':'Awaz detect nahi hui. Dobara try karein.'};
+     setStatus('MIC ERROR: '+e.error);$('micHelp').textContent=tips[e.error]||('Microphone error: '+e.error+'. Chrome permission check karke dobara try karein.');
+   };
+   recog.onend=()=>{if(!busy)setStatus('READY')};
+   recog.onresult=e=>{const heard=e.results?.[0]?.[0]?.transcript;if(heard)ask(heard);};
+   recog.start();
+ }catch(e){
+   setStatus('MICROPHONE BLOCKED');
+   $('micHelp').textContent='Microphone permission nahi mili. Chrome > Site settings > Microphone > Allow karein, phir page reload karein. Error: '+e.name;
+ }
+}
+$('talk').onclick=startListening;
+$('testMic').onclick=async()=>{
+ try{
+   if(!window.isSecureContext)throw new Error('HTTPS zaroori hai. GitHub Pages link Chrome mein kholein.');
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream.getTracks().forEach(t=>t.stop());
+   setStatus('MICROPHONE PERMISSION OK');
+   $('micHelp').textContent='Microphone permission mil gayi. Ab 🎙 button dabakar bol sakte hain.';
+ }catch(e){setStatus('MIC TEST FAILED');$('micHelp').textContent='Mic test fail: '+e.message+' Chrome site settings mein microphone Allow karein.';}
+};
+$('previewVoice').onclick=()=>speak('Assalam-o-alaikum. Main JARVIS hoon. Aap mujh se baat kar sakte hain.');
+$('stop').onclick=()=>{if(recog)recog.stop();if(window.speechSynthesis)speechSynthesis.cancel();setStatus('READY')};
+$('clear').onclick=()=>{history=[];$('conversation').textContent='Conversation cleared.'};
+$('saveBackend').onclick=()=>{let u=$('backend').value.trim();if(u&&!/^https:\/\//i.test(u)){alert('Secure https:// URL use karein.');return}localStorage.setItem('jarvis_backend_url',u);$('connectionText').textContent=u?'Backend URL saved. Test connection karein.':'No backend URL saved.';alert('Connection setting saved on this device.')};
+$('testConnection').onclick=async()=>{try{await onlineReply('Reply with exactly: JARVIS connection successful.');$('connectionText').textContent='Online AI connected successfully.';setStatus('ONLINE CONNECTED')}catch(e){$('connectionText').textContent='Not connected: '+e.message;setStatus('OFFLINE / NOT CONNECTED')}};
+function renderNotes(){let a=JSON.parse(localStorage.getItem('jarvis_notes')||'[]');$('notes').textContent=a.length?a.map((n,i)=>(i+1)+'. '+n).join('\n'):'No saved notes yet.'}
+function saveNote(t){let a=JSON.parse(localStorage.getItem('jarvis_notes')||'[]');a.push(t);localStorage.setItem('jarvis_notes',JSON.stringify(a));renderNotes()}
+$('addNote').onclick=()=>{let t=$('noteText').value.trim();if(!t)return;saveNote(t);$('noteText').value=''};
+$('saveNote').onclick=()=>{let t=$('message').value.trim();if(!t){alert('Pehle message box mein note likhein.');return}saveNote(t);$('message').value=''};
+$('aiMode').onchange=()=>{$('modeTag').textContent=$('aiMode').selectedOptions[0].text.toUpperCase()};
+$('connectionText').textContent=savedBackend?'Backend URL saved. Test connection karein.':'No backend URL configured — Offline mode ready.';
+renderNotes();
+$('owner').onchange=()=>alert('Actual owner voice verification is not implemented in this HTML prototype. This setting is only a preference.');
+$('background').onchange=()=>alert('Reliable screen-off wake-word listening is not available in this browser prototype. A native Android foreground service and permissions are required.');
+</script></body></html>
